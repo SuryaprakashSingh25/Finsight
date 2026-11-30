@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: finsight-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finsight
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d finsight"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  redis:
+    image: redis:7-alpine
+    container_name: finsight-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+
+  finsight-mcp:
+    image: ${DOCKER_REGISTRY}/finsight-mcp:latest
+    container_name: finsight-mcp
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      SERVER_PORT: 8081
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+  finsight-backend:
+    image: ${DOCKER_REGISTRY}/finsight-backend:latest
+    container_name: finsight-backend
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      MCP_SERVER_URL: http://finsight-mcp:8081
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      finsight-mcp:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 640M
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: finsight-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - finsight-backend
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

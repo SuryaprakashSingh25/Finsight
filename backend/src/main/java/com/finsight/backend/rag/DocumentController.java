@@ -64,7 +64,7 @@ public class DocumentController {
             ));
         }
 
-        Path uploadDirectory= Paths.get("data","uploads")
+        Path uploadDirectory = Paths.get(System.getProperty("java.io.tmpdir"), "finsight-uploads")
                 .toAbsolutePath()
                 .normalize();
 

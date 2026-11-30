@@ -4,10 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -66,10 +70,14 @@ public class TearSheetCacheService {
     public void evictUserCompany(String userId, String company) {
         String pattern = KEY_PREFIX + userId + ":" + company.trim().toLowerCase() + ":*";
         try {
-            Set<String> keys = redisTemplate.keys(pattern);
-            if (keys != null && !keys.isEmpty()) {
-                redisTemplate.delete(keys);
-                log.info("Evicted {} cached tear sheet entries for pattern={}", keys.size(), pattern);
+            ScanOptions options = ScanOptions.scanOptions().match(pattern).count(100).build();
+            try (Cursor<String> cursor = redisTemplate.scan(options)) {
+                List<String> keysToDelete = new ArrayList<>();
+                cursor.forEachRemaining(keysToDelete::add);
+                if (!keysToDelete.isEmpty()) {
+                    redisTemplate.delete(keysToDelete);
+                    log.info("Evicted {} cached tear sheet entries for pattern={}", keysToDelete.size(), pattern);
+                }
             }
         } catch (Exception ex) {
             log.warn("Redis eviction failed for pattern={}: {}", pattern, ex.getMessage());
