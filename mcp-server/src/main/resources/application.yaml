@@ -13,3 +13,18 @@ spring:
 
 server:
   port: 8081
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_METRICS_ENABLED:false}
+        url: ${GRAFANA_OTLP_ENDPOINT:https://otlp-gateway-prod-ap-south-1.grafana.net/otlp/v1/metrics}
+        headers:
+          Authorization: "Basic ${GRAFANA_OTLP_AUTH_TOKEN:}"
+        step: 60s
