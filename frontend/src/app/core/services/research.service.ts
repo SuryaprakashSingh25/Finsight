@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { ResearchResponse, StreamEventPayload } from "../models/research.model";
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -18,7 +19,7 @@ export class ResearchService {
     return new Observable<StreamEventPayload>((subscriber) => {
       const controller = new AbortController();
       const encodedQuestion = encodeURIComponent(question);
-      const url = `/api/agent/stream?question=${encodedQuestion}`;
+      const url = `${environment.apiUrl}/api/agent/stream?question=${encodedQuestion}`;
       const token = localStorage.getItem('finsight_jwt_token');
 
       fetch(url, {
