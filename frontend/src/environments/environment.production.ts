@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://<YOUR_ELASTIC_IP>.nip.io'
+  apiUrl: 'https://16.178.129.195.nip.io'
 };
