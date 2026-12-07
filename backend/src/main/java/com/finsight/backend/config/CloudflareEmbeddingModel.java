@@ -78,7 +78,7 @@ public class CloudflareEmbeddingModel extends AbstractEmbeddingModel {
             Result result
     ) {
         private record Result(
-                List<List<Integer>> shape,
+                List<Integer> shape,
                 List<List<Double>> data
         ) {}
     }
