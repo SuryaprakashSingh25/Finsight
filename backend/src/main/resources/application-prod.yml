@@ -19,6 +19,7 @@ spring:
               url: ${MCP_SERVER_URL:http://finsight-mcp:8081}
     vectorstore:
       pgvector:
+        dimensions: 768
         initialize-schema: false
 
   data:
