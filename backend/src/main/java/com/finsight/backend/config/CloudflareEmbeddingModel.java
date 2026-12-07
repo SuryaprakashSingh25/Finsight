@@ -44,7 +44,7 @@ public class CloudflareEmbeddingModel extends AbstractEmbeddingModel {
         }
 
         CloudflareEmbeddingResponse apiResponse = restClient.post()
-                .uri("/{accountId}/ai/run/{model}", accountId, model)
+                .uri("/" + accountId + "/ai/run/" + model)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("text", texts, "pooling", "cls"))
                 .retrieve()
