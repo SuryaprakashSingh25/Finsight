@@ -34,20 +34,25 @@ By pairing hybrid document vector retrieval (**RAG**) with the **Model Context P
 
 ```mermaid
 flowchart TB
-    User([Analyst Browser]) -->|HTTPS| Vercel["Vercel Edge CDN<br/>Angular 18 SPA"]
-    User -->|HTTPS / SSE Stream| Caddy["Caddy Reverse Proxy<br/>Automatic TLS via nip.io"]
+    Vercel["Vercel<br/>Hosts Angular Static Bundle"] -.->|"1. Serves JS/CSS Bundle"| Browser
 
-    subgraph EC2["AWS EC2 Production Host (Docker Compose)"]
-        Caddy -->|Reverse Proxy :8080| Backend["Spring Boot 3.5 Backend<br/>Java 21 • JWT Security • SSE"]
-        Backend -->|Streamable HTTP :8081| MCP["Standalone MCP Server<br/>9 Financial & Market Tools"]
-        Backend <-->|Cache-Aside TTL 6h| Redis[("Redis 7 Alpine<br/>TearSheet Cache")]
-        Backend <-->|JDBC / HNSW 768-dim| Postgres[("PostgreSQL 17 + pgvector<br/>Users & Tenant Vectors")]
-        Alloy["Grafana Alloy Agent<br/>OTel Metrics + Container Logs"] -.->|Telemetry| Grafana["Grafana Cloud<br/>Loki & Prometheus"]
+    subgraph Browser["Analyst Browser (Client Runtime)"]
+        SPA["Angular 18 SPA<br/>(Signals • HttpClient • SSE ReadableStream)"]
     end
 
-    Backend -->|REST Embeddings 768-d| CF["Cloudflare Workers AI<br/>@cf/baai/bge-base-en-v1.5"]
-    Backend -->|Failover Inference| LLM["OpenRouter / Gemini / Groq"]
-    MCP -->|Market Quotes & RSS| Market["Yahoo Finance & Google News"]
+    SPA -->|"2. HTTPS REST / JWT / SSE Stream<br/>(https://16.178.129.195.nip.io/api/*)"| Caddy
+
+    subgraph EC2["AWS EC2 Production Host (Docker Compose)"]
+        Caddy["Caddy Reverse Proxy<br/>Automatic TLS via nip.io"] -->|"Reverse Proxy :8080"| Backend["Spring Boot 3.5 Backend<br/>Java 21 • JWT Security • SSE"]
+        Backend -->|"Streamable HTTP :8081"| MCP["Standalone MCP Server<br/>9 Financial & Market Tools"]
+        Backend <-->|"Cache-Aside TTL 6h"| Redis[("Redis 7 Alpine<br/>TearSheet Cache")]
+        Backend <-->|"JDBC / HNSW 768-dim"| Postgres[("PostgreSQL 17 + pgvector<br/>Users & Tenant Vectors")]
+        Alloy["Grafana Alloy Agent<br/>OTel Metrics + Container Logs"] -.->|"Telemetry"| Grafana["Grafana Cloud<br/>Loki & Prometheus"]
+    end
+
+    Backend -->|"REST Embeddings 768-d"| CF["Cloudflare Workers AI<br/>@cf/baai/bge-base-en-v1.5"]
+    Backend -->|"Failover Inference"| LLM["OpenRouter / Gemini / Groq"]
+    MCP -->|"Market Quotes & RSS"| Market["Yahoo Finance & Google News"]
 ```
 
 ---
