@@ -21,10 +21,10 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Run Backend & MCP Tests + JaCoCo
+      - name: Run Backend & MCP Tests
         run: |
-          ./mvnw -f backend/pom.xml test
-          ./mvnw -f mcp-server/pom.xml test
+            mvn -B -f backend/pom.xml test
+            mvn -B -f mcp-server/pom.xml test
 
       - name: SonarCloud Scan
         env:
