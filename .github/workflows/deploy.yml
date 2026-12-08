@@ -8,6 +8,33 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run Backend & MCP Tests + JaCoCo
+        run: |
+          ./mvnw -f backend/pom.xml test
+          ./mvnw -f mcp-server/pom.xml test
+
+      - name: SonarCloud Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          ./mvnw -f backend/pom.xml verify sonar:sonar \
+            -Dsonar.projectKey=SuryaprakashSingh25_finsight \
+            -Dsonar.organization=suryaprakashsingh25 \
+            -Dsonar.host.url=https://sonarcloud.io
+
   build-and-push:
     runs-on: ubuntu-latest
     permissions:

@@ -2,6 +2,7 @@ import { Component, ChangeDetectorRef, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { DocumentService } from '../../core/services/document.service';
+import { CompanyService } from '../../core/services/company.service';
 import { DocumentUploadResponse } from '../../core/models/document.model';
 
 @Component({
@@ -12,6 +13,7 @@ import { DocumentUploadResponse } from '../../core/models/document.model';
 })
 export class DocumentsComponent {
   private readonly documentService = inject(DocumentService);
+  private readonly companyService = inject(CompanyService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   selectedFile: File | null = null;
@@ -81,6 +83,9 @@ export class DocumentsComponent {
           this.uploadResult = result;
           this.selectedFile = null;
           this.cdr.markForCheck();
+          this.companyService.getCompanies().subscribe({
+            error: (err) => console.error('Failed to refresh document search results', err)
+          });
         },
         error: (error: HttpErrorResponse) => {
           console.error('Upload failed:', error);

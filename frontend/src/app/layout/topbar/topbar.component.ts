@@ -1,13 +1,12 @@
 import {
   Component,
+  effect,
   ElementRef,
   EventEmitter,
   HostListener,
   inject,
   Input,
-  OnInit,
   Output,
-  signal,
   ViewChild
 } from '@angular/core';
 import { CompanyService } from '../../core/services/company.service';
@@ -20,7 +19,7 @@ import { AuthService } from '../../core/services/auth.service';
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss'
 })
-export class TopbarComponent implements OnInit {
+export class TopbarComponent {
   private readonly companyService = inject(CompanyService);
   readonly authService = inject(AuthService);
 
@@ -32,19 +31,23 @@ export class TopbarComponent implements OnInit {
 
   @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
 
-  companies = signal<CompanySummary[]>([]);
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.authService.token()) {
+        return;
+      }
 
-  ngOnInit(): void {
-    this.companyService.getCompanies().subscribe({
-      next: (data) => this.companies.set(data),
-      error: () => {}
+      const subscription = this.companyService.getCompanies().subscribe({
+        error: (err) => console.error('Failed to load companies for search', err)
+      });
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 
   get filteredCompanies(): CompanySummary[] {
     const q = this.searchQuery.trim().toLowerCase();
     if (!q) return [];
-    return this.companies().filter(
+    return this.companyService.companies().filter(
       (c) =>
         c.company.toLowerCase().includes(q) ||
         c.reports.some((r) => r.documentTitle.toLowerCase().includes(q))
